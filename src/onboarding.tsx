@@ -198,8 +198,11 @@ export function Onboarding({ onFinish, onDismiss }: OnboardingProps) {
   const [localPort, setLocalPort] = useState('18742');
   const [apiKey, setApiKey] = useState('');
   const [hasKey, setHasKey] = useState(false);
+  // A repair that already failed is not offered again: the message says what
+  // went wrong, and pressing the same button would ask the same question.
+  const [openApiFailed, setOpenApiFailed] = useState(false);
   const [advanced, setAdvanced] = useState(false);
-  const [busy, setBusy] = useState<'none' | 'import' | 'handshake' | 'bot'>(
+  const [busy, setBusy] = useState<'none' | 'import' | 'handshake' | 'bot' | 'open-api'>(
     'none',
   );
   const [error, setError] = useState('');
@@ -432,6 +435,7 @@ export function Onboarding({ onFinish, onDismiss }: OnboardingProps) {
         }));
       if (result.ok) {
         setHasKey(true);
+        setOpenApiFailed(false);
         setApiKey('');
         setNoticeWarn(false);
         setNotice(
@@ -477,6 +481,49 @@ export function Onboarding({ onFinish, onDismiss }: OnboardingProps) {
     }
     await runHandshake({ mode: 'local' });
   }, [apiKey, bridge, busy, hasKey, importFor, runHandshake]);
+
+  /**
+   * Hermes' API server stays off until a key exists for it, and a fresh
+   * install has none: nothing to paste, nothing to try. The shell asks Hermes
+   * to make one where it belongs, the gateway picks it up, and the setup
+   * walks the path it always walked. The key comes back through the read the
+   * setup already uses, never through this window.
+   */
+  const openApi = useCallback(async () => {
+    if (!bridge?.openApiServer || busy !== 'none') return;
+    setBusy('open-api');
+    setError('');
+    try {
+      const opened = await bridge.openApiServer({
+        mode,
+        sshHost: mode === 'ssh' ? host : undefined,
+      });
+      if (!opened.ok) {
+        setOpenApiFailed(true);
+        // The repair's own words replace the block that sent the person here:
+        // the help is about a missing key, and this is the answer to
+        // pressing the button that was meant to make one.
+        setHelp(null);
+        setError(opened.error ?? 'The key could not be written on the host.');
+        setBusy('none');
+        return;
+      }
+      setHasKey(true);
+      setHelp(null);
+      setOpenApiFailed(false);
+      setBusy('none');
+      await runHandshake({ mode, host });
+    } catch (reason) {
+      setOpenApiFailed(true);
+      setHelp(null);
+      setError(
+        reason instanceof Error && reason.message
+          ? reason.message
+          : 'The key could not be written on the host.',
+      );
+      setBusy('none');
+    }
+  }, [bridge, busy, host, mode, runHandshake]);
 
   /**
    * A saved host is one click. The host is named, the key is read from the
@@ -726,6 +773,12 @@ export function Onboarding({ onFinish, onDismiss }: OnboardingProps) {
 
   const isLast = stepIndex === STEPS.length - 1;
   const testing = step === 'setup' && !connected;
+  // The one failure the setup can lift by itself: the door is shut because
+  // there is no key in the Hermes home. That is read from the key's absence,
+  // not from the words of the error, because a shut door says "No Hermes
+  // answered" just as often as it says the key is missing, and the first run
+  // of a machine that never had a key is exactly that case.
+  const canOpenApi = mode === 'local' && !hasKey && !openApiFailed;
   // The pages that pick a shape or a colour advance on the click itself:
   // there is nothing left for a button to say. Once the bot is made, the
   // person can come back to correct it: the button says so again.
@@ -1187,6 +1240,24 @@ export function Onboarding({ onFinish, onDismiss }: OnboardingProps) {
                     <span className="onboarding-error">{error}</span>
                   )}
                   <div className="onboarding-actions">
+                    {/*
+                      The one failure the setup can lift by itself: the server
+                      is off because no key exists, and Hermes can be asked to
+                      make one. Every other failure is a host, a port or a
+                      tunnel, and stays a thing to look at.
+                    */}
+                    {canOpenApi ? (
+                      <button
+                        type="button"
+                        className="onboarding-button"
+                        disabled={busy !== 'none'}
+                        onClick={() => void openApi()}
+                      >
+                        {busy === 'open-api'
+                          ? 'Turning it on…'
+                          : 'Turn the API server on'}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className="onboarding-button is-quiet"
@@ -1198,6 +1269,16 @@ export function Onboarding({ onFinish, onDismiss }: OnboardingProps) {
                       Try again
                     </button>
                   </div>
+                  {canOpenApi ? (
+                    <p className="onboarding-api-hint">
+                      Writes a key into the .env of the Hermes home with
+                      Hermes&apos; own command, has the gateway pick it up, and
+                      reads the key back. A key already there is never
+                      replaced. Hermes takes the key when it restarts, so half
+                      a minute without the messaging bots, and the work it
+                      finishes first, are part of the wait.
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </>
