@@ -8,6 +8,7 @@ import {
   type KeyboardTypeOptions,
 } from 'react-native';
 import { ChevronIcon, CloseIcon } from './Icons';
+import { Glass } from '../glass';
 import { C, INK, createStyles } from '../theme';
 
 /** The head of a sheet: what it is, what it says, and the way out. */
@@ -46,7 +47,11 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 export function Card({ children }: { children: ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+  return (
+    <Glass tone="card" radius={16} style={styles.card}>
+      {children}
+    </Glass>
+  );
 }
 
 type RowProps = {
@@ -99,25 +104,27 @@ export function PrimaryButton({
   tone?: 'paper' | 'danger' | 'quiet';
 }) {
   return (
-    <Pressable
-      style={[
-        styles.button,
-        tone === 'danger' && styles.buttonDanger,
-        tone === 'quiet' && styles.buttonQuiet,
-      ]}
-      onPress={onPress}
-      accessibilityRole="button"
+    <Glass
+      tone={tone === 'paper' ? 'paper' : tone === 'danger' ? 'danger' : 'clear'}
+      radius={12}
+      style={styles.button}
     >
-      <Text
-        style={[
-          styles.buttonText,
-          tone === 'danger' && { color: '#ff6961' },
-          tone === 'quiet' && { color: C.text },
-        ]}
+      <Pressable
+        style={styles.buttonPress}
+        onPress={onPress}
+        accessibilityRole="button"
       >
-        {label}
-      </Text>
-    </Pressable>
+        <Text
+          style={[
+            styles.buttonText,
+            tone === 'danger' && { color: '#ff6961' },
+            tone === 'quiet' && { color: C.text },
+          ]}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Glass>
   );
 }
 
@@ -166,7 +173,7 @@ export function Segmented<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <View style={styles.segmented}>
+    <Glass tone="clear" radius={11} style={styles.segmented}>
       {options.map((option) => {
         const on = option.id === value;
         return (
@@ -181,7 +188,7 @@ export function Segmented<T extends string>({
           </Pressable>
         );
       })}
-    </View>
+    </Glass>
   );
 }
 
@@ -249,7 +256,7 @@ const styles = createStyles({
     letterSpacing: 1.04,
     textTransform: 'uppercase',
   },
-  card: { overflow: 'hidden', borderRadius: 13, backgroundColor: C.cardRaised },
+  card: { overflow: 'hidden' },
   row: {
     minHeight: 38,
     flexDirection: 'row',
@@ -264,15 +271,8 @@ const styles = createStyles({
   rowMeta: { marginTop: 1, color: '#808087', fontSize: 9 },
   rowValue: { color: '#82828a', fontSize: 11 },
 
-  button: {
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: C.paper,
-  },
-  buttonDanger: { backgroundColor: C.card },
-  buttonQuiet: { backgroundColor: C.card },
+  button: { height: 44, overflow: 'hidden' },
+  buttonPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#1b1b19', fontSize: 14, fontWeight: '600' },
 
   hint: { marginTop: 7, color: '#7c7c83', fontSize: 10, lineHeight: 14 },
@@ -282,9 +282,9 @@ const styles = createStyles({
   confirmMessage: { marginTop: 6, color: INK.quiet, fontSize: 11, lineHeight: 16 },
   confirmButtons: { marginTop: 16 },
 
-  segmented: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: 9, backgroundColor: '#1b1b1d' },
+  segmented: { flexDirection: 'row', gap: 2, padding: 2 },
   segment: { flex: 1, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 7 },
-  segmentOn: { backgroundColor: '#3a3a40' },
+  segmentOn: { backgroundColor: 'rgba(255,255,255,0.12)' },
   segmentText: { color: '#9a9aa1', fontSize: 12, fontWeight: '500' },
   segmentTextOn: { color: '#f4f4f6' },
 
@@ -297,7 +297,7 @@ const styles = createStyles({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.11)',
     borderRadius: 9,
-    backgroundColor: C.card,
+    backgroundColor: 'rgba(255,255,255,0.06)',
     color: C.text,
     fontSize: 13,
   },
