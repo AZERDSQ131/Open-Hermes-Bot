@@ -12,6 +12,8 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bloub, BloubGroup } from '../components/Bloub';
+import { Ambient } from '../components/Ambient';
+import { Glass } from '../glass';
 import { BackIcon, FileIcon, MicIcon, MoreIcon, PhotoIcon } from '../components/Icons';
 import { Composer, type Outgoing } from '../components/Composer';
 import { TypingDots } from '../components/TypingDots';
@@ -82,16 +84,19 @@ export function ChatScreen({ route, navigation }: Props) {
 
   if (!thread) {
     return (
-      <View style={[styles.root, { paddingTop: insets.top }]}>
-        <View style={styles.nav}>
+      <View style={styles.root}>
+        <Ambient />
+        <Text style={[styles.missing, { marginTop: insets.top + 70 }]}>
+          It was deleted. The chat list has the rest.
+        </Text>
+        <Glass tone="chrome" radius={22} style={[styles.nav, { top: insets.top + 6 }]}>
           <Pressable style={styles.navIcon} onPress={() => navigation.goBack()} accessibilityLabel="Back">
             <BackIcon />
           </Pressable>
           <View style={styles.chatId}>
             <Text style={styles.chatName}>This conversation is gone</Text>
           </View>
-        </View>
-        <Text style={styles.missing}>It was deleted. The chat list has the rest.</Text>
+        </Glass>
       </View>
     );
   }
@@ -133,14 +138,16 @@ export function ChatScreen({ route, navigation }: Props) {
           <Pressable
             onLongPress={() => setActive(message)}
             delayLongPress={260}
-            style={[
-              styles.bubble,
-              mine ? styles.bubbleUser : styles.bubbleBot,
-              isGroup && styles.bubbleGroup,
-            ]}
+            style={styles.bubblePress}
             accessibilityHint="Long press for tapback, copy or delete"
           >
-            {message.kind === 'attachment' && message.attachment ? (
+            <Glass
+              tone={mine ? 'paper' : 'clear'}
+              radius={16}
+              sheen={!mine}
+              style={[styles.bubble, isGroup && styles.bubbleGroup]}
+            >
+              {message.kind === 'attachment' && message.attachment ? (
               <View style={styles.attachment}>
                 {message.attachment.name.endsWith('.HEIC') || message.attachment.name.endsWith('.jpg') ? (
                   <PhotoIcon color={mine ? '#4b4a45' : '#c9c9cf'} />
@@ -167,6 +174,7 @@ export function ChatScreen({ route, navigation }: Props) {
             ) : (
               <MessageText text={message.text} users={members} style={ink} />
             )}
+            </Glass>
           </Pressable>
 
           {message.reaction ? (
@@ -189,8 +197,9 @@ export function ChatScreen({ route, navigation }: Props) {
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.root, { paddingTop: insets.top }]}>
-        <View style={styles.nav}>
+      <View style={styles.root}>
+        <Ambient />
+        <Glass tone="chrome" radius={22} style={[styles.nav, { top: insets.top + 6 }]}>
           <Pressable style={styles.navIcon} onPress={() => navigation.goBack()} accessibilityLabel="Back">
             <BackIcon />
           </Pressable>
@@ -223,12 +232,12 @@ export function ChatScreen({ route, navigation }: Props) {
           >
             <MoreIcon />
           </Pressable>
-        </View>
+        </Glass>
 
         <ScrollView
           ref={scroll}
           style={styles.body}
-          contentContainerStyle={styles.bodyContent}
+          contentContainerStyle={[styles.bodyContent, { paddingTop: insets.top + 78 }]}
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
         >
           {meta ? (
@@ -247,11 +256,11 @@ export function ChatScreen({ route, navigation }: Props) {
           {turns.map(renderMessage)}
 
           {meta?.typing || thread.typing ? (
-            <View style={styles.typing}>
+            <Glass tone="clear" radius={15} style={styles.typing}>
               <Bloub shape={bot?.shape ?? 'capsule'} color={bot?.color ?? '#4f9d8f'} size={18} />
               <Text style={styles.typingLabel}>{thread.name} is thinking</Text>
               <TypingDots />
-            </View>
+            </Glass>
           ) : null}
         </ScrollView>
 
@@ -298,14 +307,15 @@ const styles = createStyles({
   missing: { color: INK.quiet, padding: 20, fontSize: 12 },
 
   nav: {
+    position: 'absolute',
+    left: 9,
+    right: 9,
     height: 56,
+    zIndex: 20,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingHorizontal: 9,
-    borderBottomWidth: 1,
-    borderBottomColor: C.divider,
-    backgroundColor: 'rgba(29,29,31,0.98)',
+    paddingHorizontal: 7,
   },
   navIcon: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
   chatId: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -314,7 +324,7 @@ const styles = createStyles({
   chatSub: { color: '#83838a', fontSize: 10 },
 
   body: { flex: 1 },
-  bodyContent: { paddingHorizontal: 13, paddingTop: 13, paddingBottom: 2 },
+  bodyContent: { paddingHorizontal: 13, paddingBottom: 2 },
   event: { marginBottom: 14, color: INK.faint, fontSize: 9, textAlign: 'center' },
   time: { marginBottom: 11, color: INK.meta, fontSize: 10, textAlign: 'center' },
   empty: { color: INK.quiet, fontSize: 11, lineHeight: 16, textAlign: 'center', paddingHorizontal: 20, marginTop: 24 },
@@ -327,9 +337,8 @@ const styles = createStyles({
   bubbleWrap: { flexShrink: 1, maxWidth: '86%', alignItems: 'flex-start' },
   bubbleWrapUser: { alignItems: 'flex-end', maxWidth: '80%' },
 
+  bubblePress: { maxWidth: '100%' },
   bubble: { maxWidth: '100%', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 16 },
-  bubbleBot: { backgroundColor: C.bubble },
-  bubbleUser: { backgroundColor: C.paper },
   bubbleGroup: { maxWidth: '100%' },
   bubbleBotText: { color: '#f1f1f3', fontSize: 13, lineHeight: 19.4 },
   bubbleUserText: { color: INK.onPaper, fontSize: 13, lineHeight: 19.4 },
@@ -353,11 +362,11 @@ const styles = createStyles({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.11)',
     borderRadius: 11,
-    backgroundColor: C.bean,
+    backgroundColor: 'rgba(38,38,42,0.72)',
   },
   tapbackEmoji: { fontSize: 10 },
   tapbackCount: { color: '#a9a9b0', fontSize: 9 },
 
-  typing: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 7 },
+  typing: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 7, paddingRight: 9, paddingVertical: 5, paddingLeft: 6, alignSelf: 'flex-start' },
   typingLabel: { color: '#8d8d94', fontSize: 10 },
 });
