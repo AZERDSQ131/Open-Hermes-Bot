@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bloub, BloubGroup } from '../components/Bloub';
+import { Ambient } from '../components/Ambient';
+import { Glass } from '../glass';
 import { PlusIcon, SearchIcon, SettingsIcon } from '../components/Icons';
 import { FirstRunBody } from '../components/FirstRun';
 import { SwipeRow } from '../components/SwipeRow';
@@ -69,7 +71,8 @@ export function ConversationsScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.head}>
+      <Ambient />
+      <Glass tone="chrome" radius={22} style={styles.head}>
         <View style={styles.titleRow}>
           <Text style={styles.title} numberOfLines={1}>
             Conversations
@@ -101,7 +104,22 @@ export function ConversationsScreen() {
                 ? 'bridge not answering'
                 : 'sample conversation'}
         </Text>
-      </View>
+
+        {bots.length > 0 ? (
+          <View style={styles.search}>
+            <SearchIcon />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search bots"
+              placeholderTextColor={INK.meta}
+              style={styles.searchInput}
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
+          </View>
+        ) : null}
+      </Glass>
 
       {bots.length === 0 ? (
         <FirstRunBody
@@ -110,23 +128,8 @@ export function ConversationsScreen() {
         />
       ) : (
         <>
-      <View style={styles.searchBox}>
-        <View style={styles.search}>
-          <SearchIcon />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search bots"
-            placeholderTextColor={INK.meta}
-            style={styles.searchInput}
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-        </View>
-      </View>
-
       {pinned.length > 0 ? (
-        <View style={styles.pinned}>
+        <Glass tone="card" radius={20} style={styles.pinned}>
           <View style={styles.sectionLabel}>
             <Text style={styles.sectionText}>Pinned</Text>
             <Text style={styles.sectionCount}>{pinned.length}</Text>
@@ -147,9 +150,10 @@ export function ConversationsScreen() {
               </Pressable>
             ))}
           </View>
-        </View>
+        </Glass>
       ) : null}
 
+      <Glass tone="card" radius={20} style={styles.recentCard}>
       <ScrollView style={styles.recent} contentContainerStyle={styles.recentBody}>
         <View style={styles.sectionLabel}>
           <Text style={styles.sectionText}>Recent</Text>
@@ -208,6 +212,7 @@ export function ConversationsScreen() {
           </Text>
         ) : null}
       </ScrollView>
+      </Glass>
         </>
       )}
 
@@ -288,8 +293,14 @@ export function ConversationsScreen() {
 }
 
 const styles = createStyles({
-  root: { flex: 1, backgroundColor: C.sidebar },
-  head: { paddingHorizontal: 16, paddingBottom: 11 },
+  root: { flex: 1, backgroundColor: C.bg },
+  head: {
+    marginTop: 6,
+    marginHorizontal: 9,
+    paddingHorizontal: 13,
+    paddingTop: 12,
+    paddingBottom: 11,
+  },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -299,36 +310,44 @@ const styles = createStyles({
   title: {
     flexShrink: 1,
     color: C.text,
-    fontSize: 27,
+    fontSize: 29,
     fontWeight: '700',
-    letterSpacing: -1.08,
-    lineHeight: 28,
+    letterSpacing: -1.16,
+    lineHeight: 30,
   },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  hostLine: { marginTop: 3, color: INK.faint, fontSize: 10 },
+  hostLine: { marginTop: 2, color: INK.faint, fontSize: 10 },
   round: {
     width: 33,
     height: 33,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
+    borderColor: 'rgba(255,255,255,0.10)',
     borderRadius: 17,
-    backgroundColor: C.field,
+    backgroundColor: 'rgba(255,255,255,0.07)',
   },
-  searchBox: { paddingHorizontal: 16 },
   search: {
-    height: 34,
+    height: 35,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
+    marginTop: 11,
     paddingHorizontal: 10,
-    borderRadius: 10,
-    backgroundColor: C.field,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.075)',
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.055)',
   },
   searchInput: { flex: 1, color: C.text, fontSize: 12, padding: 0 },
 
-  pinned: { paddingHorizontal: 9, paddingTop: 17, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.divider },
+  pinned: {
+    marginTop: 9,
+    marginHorizontal: 9,
+    paddingHorizontal: 9,
+    paddingTop: 8,
+    paddingBottom: 10,
+  },
   sectionLabel: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -349,14 +368,15 @@ const styles = createStyles({
   pressed: { opacity: 0.6 },
   pinnedName: { color: '#b4b4bb', fontSize: 10, fontWeight: '500', textAlign: 'center' },
 
+  recentCard: { flex: 1, marginTop: 9, marginHorizontal: 9, marginBottom: 9, overflow: 'hidden' },
   recent: { flex: 1 },
-  recentBody: { paddingHorizontal: 7, paddingTop: 12 },
+  recentBody: { paddingHorizontal: 4, paddingTop: 6, paddingBottom: 8 },
   thread: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
     paddingVertical: 11,
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     borderRadius: 11,
   },
   avatarWrap: { width: 38, height: 38 },
