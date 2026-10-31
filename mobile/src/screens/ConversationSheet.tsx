@@ -5,6 +5,7 @@ import { Bloub } from '../components/Bloub';
 import { ModelList } from '../components/ModelList';
 import { Toggle } from '../components/Toggle';
 import { ConfirmBlock, PrimaryButton, Row, SectionLabel, SheetHeader } from '../components/UI';
+import { Glass } from '../glass';
 import { useStore } from '../store';
 import { C, createStyles } from '../theme';
 
@@ -90,7 +91,7 @@ export function ConversationSheet({
             </View>
 
             <SectionLabel>Conversation</SectionLabel>
-            <View style={styles.card}>
+            <Glass tone="clear" radius={14} style={styles.card}>
               <Row name="Model" value={thread.threadModel} onPress={() => setPicking(true)} />
               <View style={styles.line} />
               <Row name="Sessions" value="1 session" chevron={false} />
@@ -130,7 +131,7 @@ export function ConversationSheet({
                   />
                 }
               />
-            </View>
+            </Glass>
 
             <View style={styles.buttons}>
               <PrimaryButton
@@ -156,7 +157,7 @@ export function ConversationSheet({
 const styles = createStyles({
   body: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 18, flexShrink: 1 },
   face: { alignItems: 'center', paddingVertical: 10 },
-  card: { borderRadius: 13, backgroundColor: C.cardRaised, overflow: 'hidden' },
+  card: { overflow: 'hidden' },
   line: { height: 1, backgroundColor: C.hairline },
   buttons: { marginTop: 14 },
   gap: { height: 8 },

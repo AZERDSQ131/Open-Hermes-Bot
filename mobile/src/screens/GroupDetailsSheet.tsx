@@ -5,6 +5,7 @@ import { Bloub, BloubGroup } from '../components/Bloub';
 import { ChevronIcon, CloseIcon } from '../components/Icons';
 import { ModelList } from '../components/ModelList';
 import { ConfirmBlock } from '../components/UI';
+import { Glass } from '../glass';
 import { Toggle } from '../components/Toggle';
 import { useStore } from '../store';
 import { C, INK, createStyles } from '../theme';
@@ -94,7 +95,7 @@ export function GroupDetailsSheet({
           ) : (
           <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
             <Text style={styles.label}>Members</Text>
-            <View style={styles.card}>
+            <Glass tone="clear" radius={14} style={styles.card}>
               {members.map((bot, index) => (
                 <Pressable
                   key={bot!.id}
@@ -113,13 +114,13 @@ export function GroupDetailsSheet({
                   <ChevronIcon />
                 </Pressable>
               ))}
-            </View>
+            </Glass>
             <Text style={styles.hint}>
               Every member answers on its own, and can @ another to hand over the floor.
             </Text>
 
             <Text style={styles.label}>Conversation</Text>
-            <View style={styles.card}>
+            <Glass tone="clear" radius={14} style={styles.card}>
               <Pressable style={styles.row} onPress={() => setPicking(true)}>
                 <View style={styles.copy}>
                   <Text style={styles.rowName}>Model</Text>
@@ -153,11 +154,13 @@ export function GroupDetailsSheet({
                   label="Notifications"
                 />
               </View>
-            </View>
+            </Glass>
 
-            <Pressable style={styles.danger} onPress={() => setPending({ kind: 'leave' })}>
-              <Text style={styles.dangerText}>Leave group</Text>
-            </Pressable>
+            <Glass tone="danger" radius={12} style={styles.danger}>
+              <Pressable style={styles.dangerPress} onPress={() => setPending({ kind: 'leave' })}>
+                <Text style={styles.dangerText}>Leave group</Text>
+              </Pressable>
+            </Glass>
           </ScrollView>
           )}
         </>
@@ -194,7 +197,7 @@ const styles = createStyles({
     letterSpacing: 1.04,
     textTransform: 'uppercase',
   },
-  card: { overflow: 'hidden', borderRadius: 11, backgroundColor: C.card },
+  card: { overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 7, paddingHorizontal: 10 },
   line: { borderTopWidth: 1, borderTopColor: C.hairline },
   copy: { flex: 1 },
@@ -202,14 +205,8 @@ const styles = createStyles({
   rowMeta: { color: '#808087', fontSize: 9 },
   value: { color: '#8b8b92', fontSize: 11 },
   hint: { marginTop: 7, color: '#7c7c83', fontSize: 10, lineHeight: 14 },
-  danger: {
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-    borderRadius: 11,
-    backgroundColor: C.card,
-  },
+  danger: { height: 38, marginTop: 10, overflow: 'hidden' },
+  dangerPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dangerText: { color: '#ff6961', fontSize: 12, fontWeight: '500' },
 
   pickHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 12, paddingHorizontal: 16 },
