@@ -12,6 +12,7 @@ import { Sheet } from '../components/Sheet';
 import { Bloub } from '../components/Bloub';
 import { BackIcon, ChevronIcon, CloseIcon } from '../components/Icons';
 import { ModelList } from '../components/ModelList';
+import { Glass } from '../glass';
 import { COLORS, DEFAULT_MODEL, SHAPES, HOST } from '../data';
 import type { BloubShape } from '../bloubFrames';
 import { useStore } from '../store';
@@ -89,7 +90,7 @@ export function NewAgentSheet({
       ) : (
         <>
           <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
-            <View style={styles.segmented}>
+            <Glass tone="clear" radius={11} style={styles.segmented}>
               {(['bot', 'group'] as const).map((entry) => (
                 <Pressable
                   key={entry}
@@ -101,7 +102,7 @@ export function NewAgentSheet({
                   </Text>
                 </Pressable>
               ))}
-            </View>
+            </Glass>
 
             <View style={styles.preview}>
               <Bloub shape={shape} color={color} size={56} />
@@ -163,7 +164,7 @@ export function NewAgentSheet({
             ) : (
               <View style={styles.section}>
                 <Text style={styles.label}>Members</Text>
-                <View style={styles.card}>
+                <Glass tone="clear" radius={14} style={styles.card}>
                   {bots.map((bot, index) => {
                     const on = members.includes(bot.id);
                     return (
@@ -189,13 +190,13 @@ export function NewAgentSheet({
                       </Pressable>
                     );
                   })}
-                </View>
+                </Glass>
               </View>
             )}
 
             <View style={styles.section}>
               <Text style={styles.label}>Model</Text>
-              <View style={styles.card}>
+              <Glass tone="clear" radius={14} style={styles.card}>
                 <Pressable style={styles.row} onPress={() => setPickingModel(true)}>
                   <View style={styles.rowCopy}>
                     <Text style={styles.rowName}>{model}</Text>
@@ -203,7 +204,7 @@ export function NewAgentSheet({
                   </View>
                   <ChevronIcon />
                 </Pressable>
-              </View>
+              </Glass>
             </View>
 
             <Text style={styles.hint}>
@@ -231,15 +232,24 @@ const styles = createStyles({
   headCopy: { flex: 1 },
   title: { color: C.text, fontSize: 19, fontWeight: '600', letterSpacing: -0.48 },
   sub: { marginTop: 3, color: '#8a8a91', fontSize: 11, lineHeight: 15 },
-  close: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#34343a' },
+  close: {
+    width: 26,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
 
   body: { flexShrink: 1 },
   picker: { flexShrink: 1 },
   bodyContent: { paddingTop: 12, paddingHorizontal: 16, paddingBottom: 8 },
 
-  segmented: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: 9, backgroundColor: '#1b1b1d' },
+  segmented: { flexDirection: 'row', gap: 2, padding: 2 },
   segment: { flex: 1, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 7 },
-  segmentActive: { backgroundColor: '#3a3a40' },
+  segmentActive: { backgroundColor: 'rgba(255,255,255,0.12)' },
   segmentText: { color: '#9a9aa1', fontSize: 12, fontWeight: '500' },
   segmentTextActive: { color: '#f4f4f6' },
 
@@ -254,7 +264,7 @@ const styles = createStyles({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.11)',
     borderRadius: 9,
-    backgroundColor: C.card,
+    backgroundColor: 'rgba(255,255,255,0.06)',
     color: C.text,
     fontSize: 14,
     fontWeight: '500',
@@ -264,13 +274,22 @@ const styles = createStyles({
   section: { marginTop: 14 },
   label: { marginBottom: 7, color: '#83838a', fontSize: 9, fontWeight: '600', letterSpacing: 0.9, textTransform: 'uppercase' },
   shapeGrid: { flexDirection: 'row', gap: 4 },
-  shapeOption: { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: C.card },
-  shapeActive: { backgroundColor: '#38383e', borderWidth: 1, borderColor: 'rgba(242,239,229,0.55)' },
+  shapeOption: {
+    flex: 1,
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 9,
+    backgroundColor: 'rgba(255,255,255,0.055)',
+  },
+  shapeActive: { backgroundColor: 'rgba(255,255,255,0.13)', borderWidth: 1, borderColor: 'rgba(242,239,229,0.55)' },
   colorGrid: { flexDirection: 'row', gap: 8 },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   dotActive: { borderWidth: 2, borderColor: C.paper },
 
-  card: { overflow: 'hidden', borderRadius: 11, backgroundColor: C.card },
+  card: { overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 7, paddingHorizontal: 10 },
   rowLine: { borderTopWidth: 1, borderTopColor: C.hairline },
   rowCopy: { flex: 1 },

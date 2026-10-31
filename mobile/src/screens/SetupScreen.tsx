@@ -145,7 +145,7 @@ export function SetupScreen() {
 
 const styles = createStyles({
   progress: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingTop: 12 },
-  pip: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#333338' },
+  pip: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.10)' },
   pipOn: { backgroundColor: C.paper },
   body: { paddingHorizontal: 12, paddingTop: 14, paddingBottom: 24 },
   eyebrow: {
@@ -170,10 +170,12 @@ const styles = createStyles({
     aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
     borderRadius: 9,
-    backgroundColor: C.card,
+    backgroundColor: 'rgba(255,255,255,0.055)',
   },
-  shapeOn: { backgroundColor: '#38383e', borderWidth: 1, borderColor: 'rgba(242,239,229,0.55)' },
+  shapeOn: { backgroundColor: 'rgba(255,255,255,0.13)', borderWidth: 1, borderColor: 'rgba(242,239,229,0.55)' },
   colors: { flexDirection: 'row', gap: 8, paddingHorizontal: 2 },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
   dotOn: { borderWidth: 2, borderColor: C.paper },
