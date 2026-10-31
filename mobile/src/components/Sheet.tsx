@@ -8,24 +8,24 @@ import {
   type DimensionValue,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, createStyles } from '../theme';
+import { Glass } from '../glass';
+import { createStyles } from '../theme';
 
 /**
  * A sheet that covers the bottom of the window: the create form, the model
  * picker, the group details. Same grabber, same radius, same scrim as the
  * mockup.
  *
- * It does not travel: it is already where it belongs, and the dim under it
- * comes up while the sheet fades in. Nothing slides.
- *
- * The dim is the part that must feel immediate: it darkens two and a half
- * times faster than the sheet itself, so the room goes quiet before the
- * panel is legible.
+ * It is one pane of glass. The glass itself is never faded — UIKit does not
+ * draw a glass view under a fractional alpha — so the pane rises the last
+ * few points into place while the dim under it comes up. The dim is the part
+ * that must feel immediate: it darkens two and a half times faster than the
+ * sheet, so the room goes quiet before the panel is legible.
  */
-const FADE_IN = 420;
-const FADE_OUT = 200;
-const DIM_IN = Math.round(FADE_IN / 2.5);
-const DIM_OUT = Math.round(FADE_OUT / 2.5);
+const RISE_IN = 420;
+const RISE_OUT = 200;
+const DIM_IN = Math.round(RISE_IN / 2.5);
+const DIM_OUT = Math.round(RISE_OUT / 2.5);
 
 type SheetProps = {
   visible: boolean;
@@ -37,7 +37,7 @@ type SheetProps = {
 
 export function Sheet({ visible, onClose, children, height = '90%' }: SheetProps) {
   const insets = useSafeAreaInsets();
-  const fade = useRef(new Animated.Value(0)).current;
+  const rise = useRef(new Animated.Value(0)).current;
   const dim = useRef(new Animated.Value(0)).current;
   // The modal has to outlive `visible` by the length of the fade out, and so
   // does what it holds: the caller lets go of its content at once.
@@ -54,10 +54,10 @@ export function Sheet({ visible, onClose, children, height = '90%' }: SheetProps
           easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
-        Animated.timing(fade, {
+        Animated.timing(rise, {
           toValue: 1,
-          duration: FADE_IN,
-          easing: Easing.out(Easing.quad),
+          duration: RISE_IN,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]).start();
@@ -71,16 +71,16 @@ export function Sheet({ visible, onClose, children, height = '90%' }: SheetProps
         easing: Easing.in(Easing.quad),
         useNativeDriver: true,
       }),
-      Animated.timing(fade, {
+      Animated.timing(rise, {
         toValue: 0,
-        duration: FADE_OUT,
+        duration: RISE_OUT,
         easing: Easing.in(Easing.quad),
         useNativeDriver: true,
       }),
     ]).start(({ finished }) => {
       if (finished) setMounted(false);
     });
-  }, [dim, fade, visible]);
+  }, [dim, rise, visible]);
 
   useEffect(() => {
     if (visible) setContent(children);
@@ -102,12 +102,27 @@ export function Sheet({ visible, onClose, children, height = '90%' }: SheetProps
         </Pressable>
         <Animated.View
           style={[
-            styles.sheet,
-            { opacity: fade, maxHeight: height, paddingBottom: Math.max(insets.bottom, 10) },
+            styles.frame,
+            {
+              transform: [
+                {
+                  translateY: rise.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [34, 0],
+                  }),
+                },
+              ],
+            },
           ]}
         >
-          <Animated.View style={styles.grabber} />
-          {content}
+          <Glass
+            tone="panel"
+            radius={27}
+            style={[styles.sheet, { maxHeight: height, paddingBottom: Math.max(insets.bottom, 10) }]}
+          >
+            <View style={styles.grabber} />
+            {content}
+          </Glass>
         </Animated.View>
       </View>
     </Modal>
@@ -128,14 +143,12 @@ const styles = createStyles({
     backgroundColor: 'rgba(8,8,10,0.62)',
   },
   sheet: {
+    paddingTop: 1,
+    overflow: 'hidden',
+  },
+  frame: {
     marginHorizontal: 5,
     marginBottom: 5,
-    paddingTop: 1,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 27,
-    backgroundColor: C.sheet,
-    overflow: 'hidden',
     shadowColor: '#000',
     shadowOpacity: 0.55,
     shadowRadius: 30,
