@@ -243,7 +243,7 @@ const styles = createStyles({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 13,
-    backgroundColor: '#34343a',
+    backgroundColor: 'rgba(255,255,255,0.10)',
   },
 
   section: {

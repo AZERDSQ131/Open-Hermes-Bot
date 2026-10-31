@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Page } from '../components/Page';
 import { ModelList } from '../components/ModelList';
 import { Card, Hint, Row, SectionLabel } from '../components/UI';
+import { Glass } from '../glass';
 import { useStore } from '../store';
 import { C, createStyles } from '../theme';
 
@@ -22,9 +23,9 @@ export function ModelsScreen() {
         </Card>
 
         <SectionLabel>All models</SectionLabel>
-        <View style={styles.list}>
+        <Glass tone="card" radius={16} style={styles.list}>
           <ModelList selected={prefs.defaultModel} onPick={(picked) => setPref('defaultModel', picked)} />
-        </View>
+        </Glass>
 
         <Hint>
           The list is the host's, in the mockup's words. Choosing here only sets where the next
@@ -37,5 +38,5 @@ export function ModelsScreen() {
 
 const styles = createStyles({
   body: { paddingHorizontal: 12, paddingBottom: 24 },
-  list: { height: 420, borderRadius: 13, backgroundColor: C.cardRaised, overflow: 'hidden', paddingTop: 2 },
+  list: { height: 420, overflow: 'hidden', paddingTop: 2 },
 });

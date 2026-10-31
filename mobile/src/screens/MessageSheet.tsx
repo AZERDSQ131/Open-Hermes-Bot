@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Sheet } from '../components/Sheet';
 import { Hint, Row, SheetHeader } from '../components/UI';
+import { Glass } from '../glass';
 import { CopyIcon, TrashIcon } from '../components/Icons';
 import type { Message } from '../data';
 import { useStore } from '../store';
@@ -40,21 +41,27 @@ export function MessageSheet({
 
       <View style={styles.emojiRow}>
         {EMOJI.map((emoji) => (
-          <Pressable
+          <Glass
             key={emoji}
-            style={[styles.emojiButton, message.reaction?.emoji === emoji && styles.emojiOn]}
-            onPress={() => {
-              react(threadId, message.id, emoji);
-              onClose();
-            }}
-            accessibilityLabel={`React ${emoji}`}
+            tone={message.reaction?.emoji === emoji ? 'clear' : 'card'}
+            radius={12}
+            style={styles.emojiButton}
           >
-            <Text style={styles.emoji}>{emoji}</Text>
-          </Pressable>
+            <Pressable
+              style={styles.emojiPress}
+              onPress={() => {
+                react(threadId, message.id, emoji);
+                onClose();
+              }}
+              accessibilityLabel={`React ${emoji}`}
+            >
+              <Text style={styles.emoji}>{emoji}</Text>
+            </Pressable>
+          </Glass>
         ))}
       </View>
 
-      <View style={styles.actions}>
+      <Glass tone="clear" radius={14} style={styles.actions}>
         <Row
           name={copied ? 'Copied' : 'Copy the text'}
           chevron={false}
@@ -74,7 +81,7 @@ export function MessageSheet({
           }}
           right={<TrashIcon />}
         />
-      </View>
+      </Glass>
 
       <View style={styles.hint}>
         <Hint>Nothing is stored: a tapback and a delete live until the app closes.</Hint>
@@ -85,17 +92,11 @@ export function MessageSheet({
 
 const styles = createStyles({
   emojiRow: { flexDirection: 'row', gap: 8, paddingTop: 14, paddingHorizontal: 16 },
-  emojiButton: {
-    flex: 1,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: C.card,
-  },
+  emojiButton: { flex: 1, height: 46, overflow: 'hidden' },
+  emojiPress: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emojiOn: { borderWidth: 1, borderColor: C.paper },
   emoji: { fontSize: 20 },
-  actions: { marginTop: 14, marginHorizontal: 12, borderRadius: 13, backgroundColor: C.cardRaised, overflow: 'hidden' },
+  actions: { marginTop: 14, marginHorizontal: 12, overflow: 'hidden' },
   line: { height: 1, backgroundColor: C.hairline },
   hint: { paddingHorizontal: 16 },
 });

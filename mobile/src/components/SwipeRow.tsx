@@ -132,7 +132,7 @@ const styles = createStyles({
     bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: C.bean,
+    backgroundColor: 'rgba(48,48,54,0.92)',
   },
   left: { left: 0 },
   right: { right: 0 },

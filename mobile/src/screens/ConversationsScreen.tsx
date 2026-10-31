@@ -252,7 +252,7 @@ export function ConversationsScreen() {
               onClose={() => setMenu(null)}
             />
             <View style={styles.menuBody}>
-              <View style={styles.menuCard}>
+              <Glass tone="clear" radius={14} style={styles.menuCard}>
                 <Row
                   name={menu.pinned ? 'Unpin' : 'Pin to the top'}
                   chevron={false}
@@ -283,7 +283,7 @@ export function ConversationsScreen() {
                 />
                 <View style={styles.menuLine} />
                 <Row name="Delete" chevron={false} onPress={() => setConfirmDelete(menu)} />
-              </View>
+              </Glass>
             </View>
           </>
         ) : null}
@@ -400,6 +400,6 @@ const styles = createStyles({
   none: { color: INK.quiet, fontSize: 12, padding: 12 },
 
   menuBody: { paddingTop: 14, paddingHorizontal: 12 },
-  menuCard: { borderRadius: 13, backgroundColor: C.cardRaised, overflow: 'hidden' },
+  menuCard: { overflow: 'hidden' },
   menuLine: { height: 1, backgroundColor: C.hairline },
 });
