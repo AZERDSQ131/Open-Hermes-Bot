@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Attachment, Bot, MessageKind, Thread } from '../data';
 import { ATTACHMENTS } from '../data';
 import { useStore } from '../store';
+import { Glass } from '../glass';
 import { C, INK, createStyles } from '../theme';
 import { ArrowUpIcon, AttachIcon, CameraIcon, CloseIcon, FileIcon, MicIcon, PhotoIcon } from './Icons';
 import { Sheet } from './Sheet';
@@ -81,7 +82,7 @@ export function Composer({ thread, bots, onSend }: ComposerProps) {
           <View style={styles.liveDot} />
           <Text style={styles.recordingLabel}>Listening</Text>
         </View>
-        <View style={styles.recorder}>
+        <Glass tone="danger" radius={27} style={styles.recorder}>
           <Pressable
             style={[styles.round, styles.cancel]}
             onPress={() => setRecording(false)}
@@ -106,7 +107,7 @@ export function Composer({ thread, bots, onSend }: ComposerProps) {
           >
             <ArrowUpIcon size={17} />
           </Pressable>
-        </View>
+        </Glass>
         <Text style={styles.note}>
           {prefs.voice === 'host'
             ? 'Transcribed by your Hermes host · nothing leaves the machine'
@@ -120,7 +121,7 @@ export function Composer({ thread, bots, onSend }: ComposerProps) {
     <View style={styles.dock}>
       <View>
         {roster.length > 0 ? (
-          <View style={styles.roster}>
+          <Glass tone="panel" radius={16} style={styles.roster}>
             {roster.map((bot, index) => (
               <Pressable
                 key={bot.id}
@@ -132,10 +133,10 @@ export function Composer({ thread, bots, onSend }: ComposerProps) {
                 <Text style={styles.optionRole}>{bot.role}</Text>
               </Pressable>
             ))}
-          </View>
+          </Glass>
         ) : null}
 
-        <View style={styles.composer}>
+        <Glass tone="chrome" radius={25} style={styles.composer}>
           <Pressable
             style={[styles.button, styles.attach]}
             onPress={() => setAttaching(true)}
@@ -173,7 +174,7 @@ export function Composer({ thread, bots, onSend }: ComposerProps) {
               <MicIcon />
             </Pressable>
           )}
-        </View>
+        </Glass>
       </View>
 
       <Sheet visible={attaching} onClose={() => setAttaching(false)}>
@@ -219,13 +220,9 @@ const styles = createStyles({
     gap: 4,
     minHeight: 50,
     padding: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 25,
-    backgroundColor: C.field,
   },
   button: { width: 37, height: 37, alignItems: 'center', justifyContent: 'center', borderRadius: 19 },
-  attach: { backgroundColor: C.field2 },
+  attach: { backgroundColor: 'rgba(255,255,255,0.10)' },
   cream: { backgroundColor: C.paper },
   input: { flex: 1, paddingHorizontal: 3, color: C.text, fontSize: 13 },
 
@@ -237,10 +234,6 @@ const styles = createStyles({
     marginBottom: 7,
     zIndex: 40,
     padding: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.09)',
-    borderRadius: 13,
-    backgroundColor: '#26262a',
   },
   option: {
     flexDirection: 'row',
@@ -250,7 +243,7 @@ const styles = createStyles({
     paddingHorizontal: 7,
     borderRadius: 8,
   },
-  optionActive: { backgroundColor: '#34343a' },
+  optionActive: { backgroundColor: 'rgba(255,255,255,0.10)' },
   optionName: { color: '#d4d4da', fontSize: 12 },
   optionRole: {
     marginLeft: 'auto',
@@ -278,13 +271,9 @@ const styles = createStyles({
     gap: 6,
     minHeight: 54,
     padding: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(255,95,87,0.16)',
-    borderRadius: 27,
-    backgroundColor: '#2a2426',
   },
   round: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19 },
-  cancel: { backgroundColor: '#3a3234' },
+  cancel: { backgroundColor: 'rgba(255,255,255,0.12)' },
   sendButton: { backgroundColor: C.paper },
   waveform: {
     flex: 1,
