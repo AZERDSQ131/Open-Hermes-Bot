@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Page } from '../components/Page';
 import { Card, Field, Hint, PrimaryButton, Row, SectionLabel } from '../components/UI';
+import { Glass } from '../glass';
 import { BridgeError } from '../api';
 import { useStore } from '../store';
 import { C, INK, createStyles } from '../theme';
@@ -47,7 +48,7 @@ export function ConnectionScreen() {
   return (
     <Page title="Connection">
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <View style={styles.status}>
+        <Glass tone="clear" radius={14} style={styles.status}>
           <View
             style={[
               styles.dot,
@@ -64,7 +65,7 @@ export function ConnectionScreen() {
                   ? 'Not connected · the bridge refused or did not answer'
                   : 'Not connected · nothing answers yet'}
           </Text>
-        </View>
+        </Glass>
 
         {online ? (
           <>
@@ -187,7 +188,7 @@ export function ConnectionScreen() {
 
 const styles = createStyles({
   body: { paddingHorizontal: 12, paddingBottom: 24 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 13, paddingHorizontal: 4 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 11, paddingHorizontal: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.green },
   dotOff: { backgroundColor: INK.label },
   dotBad: { backgroundColor: '#e09248' },

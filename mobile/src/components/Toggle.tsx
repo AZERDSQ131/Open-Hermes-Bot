@@ -30,7 +30,7 @@ export function Toggle({
 
   const trackColor = at.interpolate({
     inputRange: [0, 1],
-    outputRange: ['#3b3b41', C.green],
+    outputRange: ['rgba(255,255,255,0.14)', C.green],
   });
   const translateX = at.interpolate({ inputRange: [0, 1], outputRange: [0, TRAVEL] });
 
@@ -49,7 +49,13 @@ export function Toggle({
 }
 
 const styles = createStyles({
-  track: { width: 38, height: 23, borderRadius: 12 },
+  track: {
+    width: 38,
+    height: 23,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 12,
+  },
   knob: {
     position: 'absolute',
     top: 2,
