@@ -2,6 +2,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bloub } from '../components/Bloub';
+import { Ambient } from '../components/Ambient';
+import { Glass } from '../glass';
 import { BackIcon, ChevronIcon } from '../components/Icons';
 import { Toggle } from '../components/Toggle';
 import { HOST } from '../data';
@@ -20,43 +22,46 @@ export function SettingsScreen() {
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.nav}>
+      <Ambient />
+      <Glass tone="chrome" radius={18} style={styles.nav}>
         <Pressable style={styles.navIcon} onPress={() => navigation.goBack()} accessibilityLabel="Back">
           <BackIcon />
         </Pressable>
         <Text style={styles.title}>Settings</Text>
         <View style={{ width: 30 }} />
-      </View>
+      </Glass>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
-        <Pressable style={styles.connection} onPress={() => navigation.navigate('Connection')}>
-          <Bloub shape="cercle" color="#8b5cf6" size={30} />
-          <View style={styles.connectionCopy}>
-            <Text style={styles.connectionName}>{prefs.host}</Text>
-            <Text style={styles.connectionMeta}>
-              {connection.status === 'connected'
-                ? `Connected · ${connection.device || 'this phone'}`
-                : connection.status === 'connecting'
-                  ? 'Connecting…'
-                  : connection.status === 'error'
-                    ? 'Not connected · the bridge refused'
-                    : 'Not connected · running the sample'}
-            </Text>
-          </View>
-          <View style={styles.connectionState}>
-            <View
-              style={[
-                styles.stateDot,
-                connection.status !== 'connected' && styles.stateDotOff,
-              ]}
-            />
-            <Text style={styles.stateText}>Bridge</Text>
-          </View>
-          <ChevronIcon />
-        </Pressable>
+        <Glass tone="card" radius={18} style={styles.connection}>
+          <Pressable style={styles.connectionPress} onPress={() => navigation.navigate('Connection')}>
+            <Bloub shape="cercle" color="#8b5cf6" size={30} />
+            <View style={styles.connectionCopy}>
+              <Text style={styles.connectionName}>{prefs.host}</Text>
+              <Text style={styles.connectionMeta}>
+                {connection.status === 'connected'
+                  ? `Connected · ${connection.device || 'this phone'}`
+                  : connection.status === 'connecting'
+                    ? 'Connecting…'
+                    : connection.status === 'error'
+                      ? 'Not connected · the bridge refused'
+                      : 'Not connected · running the sample'}
+              </Text>
+            </View>
+            <View style={styles.connectionState}>
+              <View
+                style={[
+                  styles.stateDot,
+                  connection.status !== 'connected' && styles.stateDotOff,
+                ]}
+              />
+              <Text style={styles.stateText}>Bridge</Text>
+            </View>
+            <ChevronIcon />
+          </Pressable>
+        </Glass>
 
         <Text style={styles.groupLabel}>Hermes</Text>
-        <View style={styles.group}>
+        <Glass tone="card" radius={16} style={styles.group}>
           <Row
             name="Connection"
             value={connection.status === 'connected' ? 'Connected' : 'Not connected'}
@@ -81,10 +86,10 @@ export function SettingsScreen() {
             line
             onPress={() => navigation.navigate('Updates')}
           />
-        </View>
+        </Glass>
 
         <Text style={styles.groupLabel}>Conversation</Text>
-        <View style={styles.group}>
+        <Glass tone="card" radius={16} style={styles.group}>
           <View style={styles.row}>
             <Text style={styles.rowName}>Tapbacks</Text>
             <View style={styles.spacer} />
@@ -95,10 +100,10 @@ export function SettingsScreen() {
             <View style={styles.spacer} />
             <Toggle on={toggles.sounds} onChange={() => toggle('sounds')} label="Sounds" />
           </View>
-        </View>
+        </Glass>
 
         <Text style={styles.groupLabel}>App</Text>
-        <View style={styles.group}>
+        <Glass tone="card" radius={16} style={styles.group}>
           <Row name="Appearance" value="Dark" onPress={() => navigation.navigate('Appearance')} />
           <View style={[styles.row, styles.line]}>
             <Text style={styles.rowName}>Haptics</Text>
@@ -119,13 +124,13 @@ export function SettingsScreen() {
             line
             onPress={() => navigation.navigate('Setup')}
           />
-        </View>
+        </Glass>
 
         <Text style={styles.groupLabel}>About</Text>
-        <View style={styles.group}>
+        <Glass tone="card" radius={16} style={styles.group}>
           <Row name="Version" value={HOST.version} chevron={false} />
           <Row name="Server" value={`Hermes ${HOST.version}`} line chevron={false} />
-        </View>
+        </Glass>
 
         <Text style={styles.foot}>Hermes Bot · a window onto your host</Text>
       </ScrollView>
@@ -165,30 +170,22 @@ function Row({
 const styles = createStyles({
   root: { flex: 1, backgroundColor: C.bg },
   nav: {
-    height: 46,
+    height: 47,
+    marginTop: 6,
+    marginHorizontal: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 9,
-    borderBottomWidth: 1,
-    borderBottomColor: C.divider,
+    paddingHorizontal: 7,
   },
   navIcon: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
   title: { color: C.text, fontSize: 14, fontWeight: '600', letterSpacing: -0.17 },
 
   scroll: { flex: 1 },
-  scrollBody: { paddingTop: 13, paddingHorizontal: 12, paddingBottom: 20 },
+  scrollBody: { paddingTop: 12, paddingHorizontal: 12, paddingBottom: 20 },
 
-  connection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 14,
-    backgroundColor: C.cardRaised,
-  },
+  connection: { overflow: 'hidden' },
+  connectionPress: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
   connectionCopy: { flex: 1, gap: 2 },
   connectionName: { color: '#f1f1f3', fontSize: 14, fontWeight: '600', letterSpacing: -0.14 },
   connectionMeta: { color: '#84848b', fontSize: 10 },
@@ -207,7 +204,7 @@ const styles = createStyles({
     letterSpacing: 1.04,
     textTransform: 'uppercase',
   },
-  group: { overflow: 'hidden', borderRadius: 13, backgroundColor: C.cardRaised },
+  group: { overflow: 'hidden' },
   row: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 11 },
   line: { borderTopWidth: 1, borderTopColor: C.hairline },
   rowName: { color: '#e9e9ec', fontSize: 12, fontWeight: '500' },
