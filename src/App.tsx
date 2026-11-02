@@ -19,7 +19,14 @@ import {
 } from './approvals';
 import { reasoningFor } from './effort';
 import { threadMood } from './moods';
+import {
+  readClarify,
+  withClarify,
+  withoutClarify,
+  type ClarifyRequest,
+} from './clarify';
 import { COPIED_LABEL, COPY_LABEL, COPY_WORD, copyableText } from './copy';
+import { findMatches, splitMatch, stepFind } from './find';
 import { joinsRunningTurn, STEERED_NOTE } from './steer';
 import { botShape } from './components/Bloub';
 import { type BloubShape } from './components/bloubFrames';
@@ -30,9 +37,21 @@ import {
   type CreateCandidate,
 } from './components/CreateAgentDialog';
 import { EditAgentDialog } from './components/EditAgentDialog';
+import { ClarifyCard } from './components/ClarifyCard';
 import { MentionText } from './components/MentionText';
 import { ModelPicker } from './components/ModelPicker';
-import { ArrowUpIcon, FileIcon, MenuIcon, MicIcon, PlusIcon, SearchIcon, StopIcon, CopyIcon, CheckIcon } from './components/Icons';
+import {
+  ArrowUpIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  CopyIcon,
+  FileIcon,
+  MenuIcon,
+  MicIcon,
+  PlusIcon,
+  SearchIcon,
+  StopIcon,
+} from './components/Icons';
 import type {
   HermesConnectorList,
   HermesMessage,
@@ -531,6 +550,27 @@ export default function App() {
   // The conversations Hermes held before this window: a session is held by a
   // profile, so each one belongs under the bot that owns it. Folded away until
   // someone asks — a new install should not open on another client's history.
+  // Looking for a word in the conversation on screen: what is typed, and
+  // which of the messages that hold it the window is showing.
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [findAt, setFindAt] = useState(0);
+  const findInputRef = useRef<HTMLInputElement>(null);
+  // The bar leaves the way it came: it stays mounted for the length of its own
+  // slide back under the header, so closing is a movement and not a blink.
+  const [findLeaving, setFindLeaving] = useState(false);
+  const findLeaveTimer = useRef<number | null>(null);
+  // The bar and its caret, from the shortcut or the mark in the header: both
+  // are the same gesture, so the person never has to learn two.
+  const openFind = useCallback(() => {
+    if (findLeaveTimer.current) window.clearTimeout(findLeaveTimer.current);
+    setFindLeaving(false);
+    setFindOpen(true);
+    window.requestAnimationFrame(() => {
+      findInputRef.current?.focus();
+      findInputRef.current?.select();
+    });
+  }, []);
   const [historyOpen, setHistoryOpen] = useState(false);
   // Folded, a group shows a few conversations and counts the rest; this opens
   // the count. It is not kept: the fold is a mood, not a setting.
@@ -798,6 +838,9 @@ export default function App() {
     () => activeThread.approvals ?? [],
     [activeThread],
   );
+
+  // Every question a bot is holding in this conversation, in the order asked.
+  const pendingClarifies = useMemo(() => activeThread.clarifies ?? [], [activeThread]);
 
   // A conversation is read back from the server when it is opened: the app
   // keeps no copy of it, so what the room said is where Hermes put it.
@@ -1164,6 +1207,53 @@ export default function App() {
         );
       },
     );
+    // A question the bot is holding. The turn is paused until it is answered,
+    // so it lands on the thread that asked, exactly like an approval.
+    const offClarify = bridge.onChatClarify?.(({ requestId, clarify }) => {
+      const parsed = readClarify(clarify, requestId ?? '');
+      if (!parsed) return;
+      const turn = requestId ?? '';
+      if (
+        applySingle(turn, (thread) => ({
+          ...thread,
+          clarifies: withClarify(thread.clarifies, {
+            clarify: parsed,
+            botName: thread.avatar.kind === 'group' ? undefined : thread.name,
+            profile: thread.profile,
+          }),
+        }))
+      ) {
+        return;
+      }
+      const threadId = groupRequests.current.get(turn);
+      if (!threadId) return;
+      const member = groupRuntimes.current.get(threadId)?.active.get(turn)?.member;
+      setThreads((current) =>
+        current.map((thread) =>
+          thread.id === threadId
+            ? {
+                ...thread,
+                clarifies: withClarify(thread.clarifies, {
+                  clarify: parsed,
+                  botName: member?.name,
+                  profile: member?.profile,
+                }),
+              }
+            : thread,
+        ),
+      );
+    });
+    // Answered here, or given up on the host: the card is stale either way.
+    const offClarifySettled = bridge.onChatClarifySettled?.(({ clarifyId }) => {
+      if (!clarifyId) return;
+      setThreads((current) =>
+        current.map((thread) => {
+          const next = withoutClarify(thread.clarifies, clarifyId);
+          return next === thread.clarifies ? thread : { ...thread, clarifies: next };
+        }),
+      );
+    });
+
     // Answered here, or given up on the host: either way the card is stale.
     const offApprovalSettled = bridge.onChatApprovalSettled?.(
       ({ requestId }) => {
@@ -1188,6 +1278,8 @@ export default function App() {
       offTool?.();
       offApproval?.();
       offApprovalSettled?.();
+      offClarify?.();
+      offClarifySettled?.();
       offWatch?.();
     };
   }, []);
@@ -1267,6 +1359,10 @@ export default function App() {
         searchRef.current?.focus();
         searchRef.current?.select();
       }
+      if (event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        openFind();
+      }
       if (event.key.toLowerCase() === 'n') {
         event.preventDefault();
         setContextMenu(null);
@@ -1286,7 +1382,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onboardingOpen]);
+  }, [onboardingOpen, openFind]);
 
   useEffect(() => {
     const bridge = window.hermes;
@@ -1546,6 +1642,9 @@ export default function App() {
               tool: undefined,
               watching: false,
               approvals: [],
+              // A question belongs to the conversation that was asked it: a
+              // new one starts with nothing waiting on it.
+              clarifies: [],
               live: [],
               unread: false,
               preview: '',
@@ -3147,6 +3246,80 @@ export default function App() {
     [activeThread?.profile],
   );
 
+  /**
+   * The answer to a question a bot is holding. A taken answer clears the card
+   * at once; a failure keeps it, with the host's words in it, so the person can
+   * try again instead of watching a paused turn die behind their back.
+   */
+  const respondToClarify = useCallback(
+    async (clarify: ClarifyRequest, answer: string, profile?: string) => {
+      const bridge = window.hermes;
+      if (!bridge?.respondClarify) {
+        return { ok: false, error: 'This build cannot answer questions.' };
+      }
+      const result = await bridge.respondClarify({
+        runId: clarify.runId,
+        promptId: clarify.promptId,
+        executionGeneration: clarify.executionGeneration,
+        answer,
+        profile: profile ?? activeThread?.profile,
+      });
+      if (result?.ok) {
+        setThreads((current) =>
+          current.map((thread) => {
+            const next = withoutClarify(thread.clarifies, clarify.promptId);
+            return next === thread.clarifies ? thread : { ...thread, clarifies: next };
+          }),
+        );
+      }
+      return result ?? { ok: false, error: 'The host did not answer.' };
+    },
+    [activeThread?.profile],
+  );
+
+  /** The messages the current query is in, in transcript order. */
+  const findHits = findMatches(shownMessages, findQuery);
+
+  // The hit the window is on, brought into view. It is read from the DOM by
+  // the id the transcript gives each row, so nothing has to be ref-crawled.
+  useEffect(() => {
+    if (!findOpen || !findHits.length) return;
+    const id = findHits[Math.min(findAt, findHits.length - 1)];
+    document
+      .querySelector(`[data-message-id="${id}"]`)
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [findOpen, findAt, findQuery, findHits.length]);
+
+  function closeFind() {
+    // The search ends now: the marks, the count and the walk are over. What is
+    // left is the bar going back where it came from.
+    setFindOpen(false);
+    setFindQuery('');
+    setFindAt(0);
+    setFindLeaving(true);
+    if (findLeaveTimer.current) window.clearTimeout(findLeaveTimer.current);
+    findLeaveTimer.current = window.setTimeout(() => setFindLeaving(false), 220);
+  }
+
+  function stepToMatch(direction: 1 | -1) {
+    setFindAt((current) => stepFind(current, findHits.length, direction));
+  }
+
+  // A pointer anywhere but the bar ends the search: the bar goes back under the
+  // header the same way it came. The mark in the header keeps its own toggle and
+  // the bar keeps its buttons, so those two are left alone.
+  useEffect(() => {
+    if (!findOpen) return;
+    const onPointerDown = (event: Event) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.('.find-layer, .header-find')) return;
+      closeFind();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+    // closeFind only touches setters and a ref, so it cannot go stale here.
+  }, [findOpen]);
+
   function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (mentionMatch) {
       const count = mentionMatch.suggestions.length;
@@ -3675,8 +3848,81 @@ export default function App() {
                 </button>
               </h1>
             )}
+
+            {/* The way into the find bar without the shortcut: the same gesture,
+                reachable with a pointer, and it reads as on while the bar is. */}
+            <button
+              type="button"
+              className={`header-find ${findOpen ? 'is-open' : ''}`}
+              onClick={() => (findOpen ? closeFind() : openFind())}
+              aria-label="Find in this conversation"
+              aria-expanded={findOpen}
+              title="Find in this conversation"
+            >
+              <SearchIcon size={16} />
+            </button>
           </div>
         </header>
+
+        {findOpen || findLeaving ? (
+          <div className={`find-layer ${findLeaving ? 'is-leaving' : ''}`}>
+            <div className="find-bar" role="search">
+              <input
+                ref={findInputRef}
+                className="find-input"
+                value={findQuery}
+                spellCheck={false}
+                placeholder="Find in this conversation"
+                aria-label="Find in this conversation"
+                onChange={(event) => {
+                  setFindQuery(event.target.value);
+                  setFindAt(0);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeFind();
+                  } else if (event.key === 'Enter') {
+                    event.preventDefault();
+                    stepToMatch(event.shiftKey ? -1 : 1);
+                  }
+                }}
+              />
+              <span className="find-count" aria-live="polite">
+                {findHits.length ? `${Math.min(findAt + 1, findHits.length)}/${findHits.length}` : '0/0'}
+              </span>
+              <button
+                type="button"
+                className="find-step is-previous"
+                aria-label="Previous match"
+                title="Previous match"
+                disabled={!findHits.length}
+                onClick={() => stepToMatch(-1)}
+              >
+                <ChevronLeftIcon size={14} />
+              </button>
+              <button
+                type="button"
+                className="find-step is-next"
+                aria-label="Next match"
+                title="Next match"
+                disabled={!findHits.length}
+                onClick={() => stepToMatch(1)}
+              >
+                <ChevronLeftIcon size={14} />
+              </button>
+              <button
+                type="button"
+                className="find-close"
+                aria-label="Close the search"
+                title="Close"
+                onClick={closeFind}
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {botsError ? (
           <p className="chat-notice" role="status">
@@ -3811,8 +4057,13 @@ export default function App() {
                     <div
                       className={`message-row ${message.role} ${
                         message.authorName ? 'is-group-line' : ''
+                      } ${
+                        findOpen && findHits[findAt] === message.id
+                          ? 'is-find-current'
+                          : ''
                       }`}
                       key={message.id}
+                      data-message-id={message.id}
                     >
                       {message.authorName && message.authorAvatar ? (
                         <AgentAvatar
@@ -3831,10 +4082,24 @@ export default function App() {
                           </span>
                         ) : null}
                         <div className={`bubble bubble-${message.role}`}>
-                          <MentionText
-                            text={message.text}
-                            members={activeThread.members}
-                          />
+                          {findOpen && findQuery.trim() && findHits.includes(message.id) ? (
+                            <>
+                              {splitMatch(message.text, findQuery).map((piece, index) =>
+                                piece.hit ? (
+                                  <mark className="find-hit" key={index}>
+                                    {piece.text}
+                                  </mark>
+                                ) : (
+                                  <span key={index}>{piece.text}</span>
+                                ),
+                              )}
+                            </>
+                          ) : (
+                            <MentionText
+                              text={message.text}
+                              members={activeThread.members}
+                            />
+                          )}
                         </div>
                         {copyableText(message) ? (
                           <button
@@ -4015,6 +4280,20 @@ export default function App() {
 
         <div className="composer-dock">
           <div className="composer-inner">
+            {pendingClarifies.length ? (
+              <div className="clarify-stack">
+                {pendingClarifies.map(({ clarify, botName, profile }) => (
+                  <ClarifyCard
+                    key={clarify.promptId}
+                    clarify={clarify}
+                    botName={botName}
+                    onRespond={(answer) =>
+                      respondToClarify(clarify, answer, profile)
+                    }
+                  />
+                ))}
+              </div>
+            ) : null}
             {pendingApprovals.length ? (
               <div className="approval-stack">
                 {pendingApprovals.map(({ approval, botName, profile }) => (

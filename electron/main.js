@@ -3324,6 +3324,9 @@ async function watchRun(runId, { profile, send, canceled }) {
   send('hermes:chat:watch', { runId });
   const until = Date.now() + WATCH_LIMIT_MS;
   let misses = 0;
+  // The question this watch already put on screen, so a poll every five
+  // seconds does not redraw it.
+  let askedPrompt = '';
   while (Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, WATCH_POLL_MS));
     if (canceled()) return { ok: false, canceled: true };
@@ -3345,13 +3348,52 @@ async function watchRun(runId, { profile, send, canceled }) {
     }
     misses = 0;
     const run = result.body;
-    if (!runFinished(run)) continue;
+    if (!runFinished(run)) {
+      // A turn can sit paused on a question: the run says so on its own status,
+      // and a client that only listens to the stream would wait for an answer
+      // nobody was asked for.
+      const prompt = (run.pending_controls ?? []).find(
+        (control) => control?.kind === 'clarify',
+      );
+      if (prompt && prompt.prompt_id !== askedPrompt) {
+        askedPrompt = String(prompt.prompt_id ?? '');
+        send('hermes:chat:clarify', { clarify: { ...prompt, run_id: runId } });
+      }
+      continue;
+    }
     return runOutcome(run);
   }
   return {
     ok: false,
     error: 'The bot is still working on this turn - the app stopped watching after two hours.',
   };
+}
+
+/**
+ * The question a run is holding, read from the run itself.
+ *
+ * Hermes reports a paused turn as `pending_controls` on `GET /v1/runs/<id>`,
+ * which is also what a websocket viewer reads. A streaming client learns the
+ * tool started; it learns what to ask by asking the run.
+ */
+async function readPendingClarify(runId, profile, send) {
+  // The prompt is registered as the tool starts, a beat after the frame that
+  // says it did: a few tries, a beat apart, is the difference between a card
+  // and a turn that waits on nothing.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 400));
+    const state = await apiCall(`/v1/runs/${encodeURIComponent(runId)}`, {
+      profile: String(profile ?? ''),
+      timeoutMs: 15000,
+    });
+    if (!state?.ok) continue;
+    const controls = state.body?.pending_controls;
+    if (!Array.isArray(controls)) continue;
+    const prompt = controls.find((control) => control?.kind === 'clarify');
+    if (!prompt) continue;
+    send('hermes:chat:clarify', { clarify: { ...prompt, run_id: runId } });
+    return;
+  }
 }
 
 async function runChatTurn(event, payload) {
@@ -3492,6 +3534,13 @@ async function runChatTurn(event, payload) {
           toolRunning = true;
           activeTool = parsed.tool_name;
           send('hermes:chat:tool', { tool: parsed.tool_name });
+          // A question does not ride the stream as its own frame on every
+          // host: the run reports it as a pending control, and the status of
+          // the run is where a streaming client reads it. The tool starting is
+          // the moment to ask.
+          if (activeTool === 'clarify' && runId) {
+            void readPendingClarify(runId, payload?.profile, send);
+          }
         } else if (
           name === 'tool.completed' ||
           name === 'tool.failed'
@@ -3509,6 +3558,15 @@ async function runChatTurn(event, payload) {
           awaitingApproval = false;
           send('hermes:chat:approval-settled', {
             approvalId: String(parsed?.request_id ?? ''),
+          });
+        } else if (name === 'clarify.request') {
+          // A question the host is holding the turn on. The card belongs to the
+          // thread that asked, exactly like an approval.
+          send('hermes:chat:clarify', { clarify: parsed });
+        } else if (name === 'clarify.settled') {
+          // Answered here, or given up on the host: the card is stale either way.
+          send('hermes:chat:clarify-settled', {
+            clarifyId: String(parsed?.prompt_id ?? ''),
           });
         } else if (name === 'run.started') {
           runId = String(parsed?.run_id ?? '');
@@ -3659,6 +3717,38 @@ ipcMain.handle('hermes:chat:steer', async (_event, payload) => {
   });
   if (!answer.ok) {
     return { ok: false, error: apiErrorText(answer, 'The turn did not take that.') };
+  }
+  return { ok: true };
+});
+
+// The answer to a question a bot is holding. The run is paused until this
+// lands, so a failure is said in the card rather than swallowed.
+ipcMain.handle('hermes:chat:clarify', async (_event, payload) => {
+  const runId = String(payload?.runId ?? '').trim();
+  const promptId = String(payload?.promptId ?? '').trim();
+  const answerText = String(payload?.answer ?? '').trim();
+  if (!runId) return { ok: false, error: 'No run to answer' };
+  if (!promptId) return { ok: false, error: 'No question to answer' };
+  if (!answerText) return { ok: false, error: 'An empty answer is not an answer' };
+  // The authority path refuses a body with any other key set, so the
+  // generation only rides along when the event actually carried one.
+  const body = { request_id: promptId, answer: answerText };
+  const generation = payload?.executionGeneration;
+  if (Number.isInteger(generation)) body.execution_generation = generation;
+  const answer = await apiCall(
+    `/v1/runs/${encodeURIComponent(runId)}/clarify`,
+    {
+      method: 'POST',
+      body,
+      profile: String(payload?.profile ?? ''),
+      timeoutMs: 20000,
+    },
+  );
+  if (!answer.ok) {
+    return {
+      ok: false,
+      error: apiErrorText(answer, 'The host did not take that answer.'),
+    };
   }
   return { ok: true };
 });
