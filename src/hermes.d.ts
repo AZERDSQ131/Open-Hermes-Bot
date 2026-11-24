@@ -752,6 +752,14 @@ export type HermesBridge = {
   openRelease: (url: string) => Promise<{ ok: boolean }>;
   /** Says what happened while looking for an update. */
   onUpdate: (callback: (event: HermesUpdateEvent) => void) => () => void;
+  /** Hands the main process a document to serve to a dashboard frame. */
+  dashboardCreate?: (payload: {
+    html: string;
+  }) => Promise<{ id: string; url: string } | null>;
+  /** Lets the frame's document go when the frame is gone. */
+  dashboardRelease?: (payload: { id: string }) => Promise<boolean>;
+  /** Opens a web link the app has vetted; only http(s) leaves the app. */
+  openExternal?: (payload: { url: string }) => Promise<boolean>;
 };
 
 declare global {

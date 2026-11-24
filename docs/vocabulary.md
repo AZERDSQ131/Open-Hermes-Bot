@@ -118,3 +118,14 @@ Notably, we are **not** harness-agnostic either: we speak Hermes' own API and
 not a general agent protocol, so swapping the harness is not a configuration
 change here. That is a deliberate trade, and
 [architecture.md](architecture.md) says what it buys and what it costs.
+
+## Dashboard
+
+A reply drawn instead of written: a small HTML program the model produced,
+painted in a sandboxed frame under the message. The app owns the drawing
+surface; Hermes owns the content. See `src/dashboard.ts`.
+
+## Frame
+
+The isolated document a dashboard lives in: an origin of its own, a policy of
+its own, and a two-action bridge back to the app.

@@ -255,6 +255,10 @@ describe('the protocol markers', () => {
     expect(cleanProtocol('[[react:👍]] done')).toBe('done');
     expect(cleanProtocol(`[[${'react:👍'}]]`)).toBe('');
     expect(cleanProtocol('half a marker [[')).toBe('half a marker');
+    // A dashboard is the bot's, and a line of a group is not the place for it.
+    expect(
+      cleanProtocol('[[dashboard]]\n```html\n<p>x</p>\n```\nDone.'),
+    ).toBe('Done.');
   });
 });
 

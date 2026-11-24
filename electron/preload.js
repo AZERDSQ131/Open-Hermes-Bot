@@ -13,6 +13,9 @@ if (process.env.VITE_DEMO !== '1') contextBridge.exposeInMainWorld('hermes', {
   setOnboarding: (payload) =>
     ipcRenderer.invoke('hermes:onboarding:set', payload),
   test: (payload) => ipcRenderer.invoke('hermes:test', payload),
+  dashboardCreate: (payload) => ipcRenderer.invoke('hermes:dashboard:create', payload),
+  dashboardRelease: (payload) => ipcRenderer.invoke('hermes:dashboard:release', payload),
+  openExternal: (payload) => ipcRenderer.invoke('hermes:open-external', payload),
   createBot: (payload) => ipcRenderer.invoke('hermes:bot:create', payload),
   updateBot: (payload) => ipcRenderer.invoke('hermes:bot:update', payload),
   deleteBot: (payload) => ipcRenderer.invoke('hermes:bot:delete', payload),

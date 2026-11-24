@@ -5,6 +5,7 @@
 
 import type { GroupMember, Message } from './data';
 import type { HermesMessage, HermesSession } from './hermes';
+import { parseDashboard } from './dashboard';
 import { cleanProtocol, readGroupTurn, silentReaction } from './group';
 import { extractReaction } from './reactions';
 import { shortDay } from './history';
@@ -141,14 +142,19 @@ export function privateTranscript(rows: Row[]): Message[] {
     }
     if (row.role !== 'assistant') continue;
     const parsed = extractReaction(content);
+    // The dashboard travels in the same text as the reply: take it before the
+    // rest of the protocol is stripped, so reopening the conversation draws
+    // the same frame.
+    const shown = parseDashboard(parsed.text);
     // The protocol markers are plumbing, never copy.
-    const body = cleanProtocol(parsed.text);
-    if (!body && !parsed.emoji) continue;
-    if (body) {
+    const body = cleanProtocol(shown.text);
+    if (!body && !parsed.emoji && !shown.dashboard) continue;
+    if (body || shown.dashboard) {
       messages.push({
         id: `h-${row.timestamp}-${messages.length}`,
         role: 'assistant',
         text: body,
+        ...(shown.dashboard ? { dashboard: shown.dashboard } : {}),
       });
     }
     if (parsed.emoji) {

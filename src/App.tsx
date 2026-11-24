@@ -39,6 +39,12 @@ import {
 import { EditAgentDialog } from './components/EditAgentDialog';
 import { ClarifyCard } from './components/ClarifyCard';
 import { MentionText } from './components/MentionText';
+import { DashboardFrame } from './components/DashboardFrame';
+import {
+  DASHBOARD_PROMPT,
+  parseDashboard,
+  stripDashboardMarkers,
+} from './dashboard';
 import { ModelPicker } from './components/ModelPicker';
 import {
   ArrowUpIcon,
@@ -486,6 +492,22 @@ function formatFileSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+
+/**
+ * What a bubble shows and what it draws under it: the dashboard marker is
+ * protocol, and the reply keeps everything else. The parse runs on the stored
+ * text, so a dashboard opened from the transcript is the same one.
+ */
+function shownMessage(message: Message): {
+  text: string;
+  dashboard?: ReturnType<typeof parseDashboard>['dashboard'];
+} {
+  if (message.role !== 'assistant') return { text: message.text };
+  const parsed = parseDashboard(message.text);
+  // A reply read back from the host arrives already parsed: the transcript
+  // keeps the bubble and the frame apart, and the frame is on the message.
+  return { text: parsed.text, dashboard: parsed.dashboard ?? message.dashboard };
+}
 
 export default function App() {
   // The model preferences live on the server, with the primary profile.
@@ -1228,7 +1250,9 @@ export default function App() {
   }, [activeId, activeThread, hermesStatus.state, transcriptRetry]);
   // The protocol marker is plumbing, not copy: a streaming bubble never shows it.
   const streamingText = activeThread?.streaming
-    ? stripSilentMarkers(stripReactionMarkers(activeThread.streaming))
+    ? stripDashboardMarkers(
+        stripSilentMarkers(stripReactionMarkers(activeThread.streaming)),
+      )
     : '';
 
   // What a message would use with nothing picked in this conversation, in the
@@ -3477,7 +3501,7 @@ export default function App() {
           provider: pick?.provider,
           botName: thread.name,
           threadId,
-          instructions: REACTION_PROMPT,
+          instructions: `${REACTION_PROMPT} ${DASHBOARD_PROMPT}`,
           reasoning: reasoningFor(thread.effort),
         });
 
@@ -3621,8 +3645,17 @@ export default function App() {
     );
   }
 
+  /** A dashboard asked for a message: it lands in the composer, unsent. */
+  function askFromDashboard(text: string) {
+    setDraft((current) => (current.trim() ? `${current}\n${text}` : text));
+    window.requestAnimationFrame(() => composerRef.current?.focus());
+  }
+
   function copyMessage(message: Message) {
-    const text = copyableText(message);
+    const text = copyableText({
+      ...message,
+      text: shownMessage(message).text,
+    });
     if (!text) return;
     void window.hermes?.copyText?.(text).then((result) => {
       if (!result?.ok) return;
@@ -4542,7 +4575,7 @@ export default function App() {
                         ) : null}
                         <div className={`bubble bubble-${message.role}`}>
                           <MentionText
-                            text={message.text}
+                            text={shownMessage(message).text}
                             members={activeThread.members}
                             find={
                               findOpen && findSpans.has(message.id)
@@ -4555,7 +4588,10 @@ export default function App() {
                             }
                           />
                         </div>
-                        {copyableText(message) ? (
+                        {copyableText({
+                          ...message,
+                          text: shownMessage(message).text,
+                        }) ? (
                           <button
                             type="button"
                             className="bubble-copy"
@@ -4610,6 +4646,12 @@ export default function App() {
                             )}
                           </span>
                         ) : null}
+                        {shownMessage(message).dashboard ? (
+                          <DashboardFrame
+                            dashboard={shownMessage(message).dashboard!}
+                            onAsk={askFromDashboard}
+                          />
+                        ) : null}
                       </div>
                     </div>
                   ),
@@ -4630,8 +4672,10 @@ export default function App() {
                     activeThread.live?.length ? (
                       <div className="group-live">
                         {activeThread.live.map((live) => {
-                          const liveText = stripSilentMarkers(
-                            stripReactionMarkers(live.text),
+                          const liveText = stripDashboardMarkers(
+                            stripSilentMarkers(
+                              stripReactionMarkers(live.text),
+                            ),
                           );
                           return liveText.trim() ? (
                             <div
