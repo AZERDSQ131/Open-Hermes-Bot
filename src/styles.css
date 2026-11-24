@@ -6577,3 +6577,63 @@ mark.find-hit.is-current {
     0 0 0 3px #121214,
     0 0 0 5px #f2efe5;
 }
+
+/* A dashboard is its own block under the reply: the bot's document lives in a
+   frame with an origin of its own, and the frame is the only thing that grows. */
+.dashboard-frame {
+  margin-top: 10px;
+  max-width: 100%;
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  background: var(--bubble-ai);
+  overflow: hidden;
+}
+
+.dashboard-frame-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.dashboard-frame-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.dashboard-frame-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dashboard-frame-close:hover {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+.dashboard-frame-close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.dashboard-frame-body {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}

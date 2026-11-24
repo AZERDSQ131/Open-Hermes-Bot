@@ -132,3 +132,22 @@ the app's own service.
   steps, the order and the voice.
 - To change **how the app finds its next version**, or what it says about it:
   `electron/updater.js` for the rules, `src/updates.ts` for the words.
+
+## A dashboard, and where it is drawn
+
+A bot may answer with a dashboard: a small HTML program the model writes, sent
+in the assistant's own text as `[[dashboard]]` (or `[[dashboard:Title]]`) and a
+fenced block under it (`src/dashboard.ts`). The app never puts that document in
+its page. The main process keeps it and serves it from
+`hermes-ui://dashboard/<id>` (`electron/dashboard.js`), and the window mounts it
+in an `<iframe sandbox="allow-scripts">` - no `allow-same-origin`, so the frame
+has an opaque origin and cannot reach `window.hermes`, the parent DOM, storage
+or cookies. The response carries its own policy: no network, inline scripts and
+styles only, `data:` images.
+
+The app hands the frame the tokens it may use (`--bg`, `--text`, ...) over
+`postMessage`, and the frame reports its height the same way, so the column
+grows with it. The only way out is a typed action the app validates: a message
+for the composer, or an http(s) link the app opens itself. The marker is
+stripped from every bubble, and a marker the stream cut in half never flashes
+its syntax.

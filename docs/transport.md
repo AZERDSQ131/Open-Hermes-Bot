@@ -228,3 +228,12 @@ code that does the talking is `electron/main.js`, and the shape of it is
 What the trade buys: no agent runtime to install, to update, to secure or to
 pay for, and no second copy of the truth. The conversation is where it
 already was.
+
+## A frame's own address
+
+A dashboard document is not fetched: the main process keeps it for the life of
+the window and serves it from `hermes-ui://dashboard/<id>`. The scheme is
+declared privileged before the app is ready, so the frame is a secure origin and
+gets the `Content-Security-Policy` on its own response rather than inheriting
+the window's. `connect-src 'none'` means the document cannot phone home even if
+a script in it tried; the app's own policy is untouched.

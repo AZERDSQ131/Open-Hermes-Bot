@@ -83,6 +83,8 @@ export type Message =
       reactions?: Reaction[];
       /** Bots named with @ in this line. */
       mentions?: string[];
+      /** The dashboard this reply drew, parsed back out of its own text. */
+      dashboard?: import('./dashboard').Dashboard;
     }
   | { id: string; role: 'event'; text: string };
 

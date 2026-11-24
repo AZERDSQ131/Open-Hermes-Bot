@@ -51,6 +51,22 @@ export default defineConfig({
           branches: 100,
           statements: 100,
         },
+        // The rules of a dashboard marker: what it may carry, what it must
+        // never show, and how half of one behaves while the reply streams.
+        'src/dashboard.ts': {
+          lines: 100,
+          functions: 100,
+          branches: 100,
+          statements: 100,
+        },
+        // The frame and its route: what a dashboard may load, and what it may
+        // never reach. The shell itself cannot be checked by hand.
+        'electron/dashboard.js': {
+          lines: 100,
+          functions: 100,
+          branches: 100,
+          statements: 100,
+        },
         'src/recording.ts': {
           lines: 100,
           functions: 100,
@@ -216,6 +232,7 @@ export default defineConfig({
         'electron/connectors.js',
         'electron/pairing.js',
         'electron/mcp.js',
+        'electron/dashboard.js',
         'scripts/release-rules.js',
       ],
       exclude: [

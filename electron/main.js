@@ -11,6 +11,7 @@ const {
   clipboard,
   shell,
   ipcMain,
+  protocol,
 } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -19,6 +20,7 @@ const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const { autoUpdater } = require('electron-updater');
 const QRCode = require('qrcode');
 const { createUpdater } = require('./updater');
+const { createDashboardStore, hrefFor, serveDashboard } = require('./dashboard.js');
 const pairingRules = require('./pairing.js');
 const {
   apiBaseUrl,
@@ -52,6 +54,16 @@ const { WATCH_POLL_MS, WATCH_MISS_LIMIT, WATCH_LIMIT_MS, runFinished, runOutcome
 const { modelRef } = require('./models.js');
 
 app.setName('Hermes Bot');
+
+// The scheme is declared before the app is ready: after that, it is too late.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'hermes-ui',
+    privileges: { standard: true, secure: true, supportFetchAPI: true },
+  },
+]);
+
+const dashboardStore = createDashboardStore();
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 
@@ -736,6 +748,33 @@ function stderrOf(result) {
 }
 
 ipcMain.handle('hermes:settings:get', () => publicSettings());
+
+ipcMain.handle('hermes:dashboard:create', (_event, payload) => {
+  const html = payload && payload.html;
+  if (typeof html !== 'string' || html.length > 512 * 1024) return null;
+  const id = dashboardStore.create(html);
+  return id ? { id, url: hrefFor(id) } : null;
+});
+
+ipcMain.handle('hermes:dashboard:release', (_event, payload) => {
+  if (payload && typeof payload.id === 'string')
+    dashboardStore.release(payload.id);
+  return true;
+});
+
+// A dashboard may ask for a link to be opened. Only the web is opened, and the
+// app opens it, not the frame.
+ipcMain.handle('hermes:open-external', (_event, payload) => {
+  let url;
+  try {
+    url = new URL(payload && payload.url);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+  shell.openExternal(url.toString());
+  return true;
+});
 
 ipcMain.handle('hermes:settings:save', (_event, payload) => {
   const current = storedConnection();
@@ -4509,7 +4548,7 @@ function createWindow() {
   );
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
 
@@ -4549,6 +4588,9 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 app.on('will-quit', shutdown);
 
 app.whenReady().then(() => {
+  protocol.handle('hermes-ui', (request) =>
+    serveDashboard(dashboardStore, request.url),
+  );
   reapOrphanTunnel();
   buildMenu();
   if (process.platform === 'darwin' && app.dock) {

@@ -515,6 +515,83 @@ describe('the conversation', () => {
     await userEvent.click(document.querySelector('.model-chip') as Element);
     await waitFor(() => expect(bridge.models).toHaveBeenCalled());
   });
+
+  it('draws a dashboard under the reply, and keeps its marker out of the bubble', async () => {
+    const bridge = makeBridge({
+      messages: vi.fn(async () => ({
+        ok: true,
+        messages: [
+          { role: 'user', content: 'Show me the budget', timestamp: 1 },
+          {
+            role: 'assistant',
+            content: 'Here.\n[[dashboard:Budget]]\n```html\n<p>42</p>\n```',
+            timestamp: 2,
+          },
+        ],
+      })),
+      dashboardCreate: vi.fn(async () => ({
+        id: 'd1',
+        url: 'hermes-ui://dashboard/d1',
+      })),
+      dashboardRelease: vi.fn(async () => true),
+    });
+    await renderApp(bridge);
+    await userEvent.click(screen.getByText('Bob'));
+    await waitFor(() => expect(bridge.messages).toHaveBeenCalled());
+
+    const frame = (await screen.findByTitle('Budget')) as HTMLIFrameElement;
+    expect(frame.getAttribute('src')).toBe('hermes-ui://dashboard/d1');
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(
+      (bridge as unknown as { dashboardCreate: ReturnType<typeof vi.fn> })
+        .dashboardCreate,
+    ).toHaveBeenCalledWith({ html: '<p>42</p>' });
+    // The protocol is plumbing: the reply says "Here." and nothing else.
+    const bubble = document.querySelector('.bubble-assistant') as HTMLElement;
+    expect(bubble.textContent).toContain('Here.');
+    expect(bubble.textContent).not.toContain('[[dashboard');
+  });
+
+  it('puts what a dashboard asks for in the composer, unsent', async () => {
+    const bridge = makeBridge({
+      messages: vi.fn(async () => ({
+        ok: true,
+        messages: [
+          {
+            role: 'assistant',
+            content: 'Here.\n[[dashboard]]\n```html\n<p>42</p>\n```',
+            timestamp: 2,
+          },
+        ],
+      })),
+      dashboardCreate: vi.fn(async () => ({
+        id: 'd1',
+        url: 'hermes-ui://dashboard/d1',
+      })),
+      dashboardRelease: vi.fn(async () => true),
+    });
+    await renderApp(bridge);
+    await userEvent.click(screen.getByText('Bob'));
+    const frame = (await screen.findByTitle('Dashboard')) as HTMLIFrameElement;
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: {
+            source: 'hermes-dashboard',
+            type: 'action',
+            action: { kind: 'sendMessage', text: 'Only March' },
+          },
+          source: frame.contentWindow,
+        }),
+      );
+    });
+
+    const composer = document.querySelector(
+      '.composer-input',
+    ) as HTMLTextAreaElement;
+    expect(composer.value).toBe('Only March');
+  });
 });
 
 describe('a group', () => {
